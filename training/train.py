@@ -15,6 +15,7 @@ from configs.config import (
     HISTORY_FILENAME,
     CHECKPOINT_FILENAME,
     LEARNING_RATE,
+    NUM_WORKERS,
     PROCESSED_DATASET_DIR,
     SCHEDULER_FACTOR,
     SCHEDULER_MODE,
@@ -149,6 +150,18 @@ def main() -> None:
     parser.add_argument("--fold", type=int, default=FOLD)
     parser.add_argument("--experiment-name", type=str, default="baseline")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument(
+        "--num-workers",
+        type=int,
+        default=NUM_WORKERS,
+        help=(
+            "DataLoader worker count. Defaults to configs.config.NUM_WORKERS "
+            "(matching the source notebook). On some Windows + CPU-only torch "
+            "setups, num_workers>0 crashes with an access violation when "
+            "workers are spawned against the real (non-synthetic) dataset -- "
+            "pass --num-workers 0 there. See PIPELINE_AUDIT.md."
+        ),
+    )
     args = parser.parse_args()
 
     set_seed()
@@ -160,7 +173,9 @@ def main() -> None:
     train_dataset = MultimodalDataset(train_files, WINDOW_SIZE, STRIDE)
     test_dataset = MultimodalDataset(test_files, WINDOW_SIZE, STRIDE)
 
-    train_loader, test_loader = build_dataloaders(train_dataset, test_dataset)
+    train_loader, test_loader = build_dataloaders(
+        train_dataset, test_dataset, num_workers=args.num_workers
+    )
 
     model = MultimodalCNN().to(DEVICE)
     criterion = WeightedHuberLoss()
